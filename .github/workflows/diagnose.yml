@@ -1,0 +1,16 @@
+name: Diagnose
+on:
+  push:
+    branches: [diagnose]
+jobs:
+  epa:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA="GasCalculator/2.0 (https://github.com/$GITHUB_REPOSITORY)"
+          try() { echo "### $*"; curl -sS -m 20 -D - "$@" | head -c 900; echo; sleep 2; }
+          try -A "$UA" -H 'Accept: application/json' https://www.fueleconomy.gov/ws/rest/fuelprices
+          try -A "$UA" https://www.fueleconomy.gov/ws/rest/fuelprices
+          try -A "$UA" -H 'Accept: application/json' https://fueleconomy.gov/ws/rest/fuelprices
+          try -A "$UA" https://www.fueleconomy.gov/ws/rest/vehicle/31873
+          try -A "$UA" https://www.fueleconomy.gov/feg/ws/
