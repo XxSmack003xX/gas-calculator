@@ -1,0 +1,10 @@
+services:
+  gas-calculator:
+    image: ghcr.io/xxsmack003xx/gas-calculator:latest
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      # Your email or site address. The free map services ask apps to say who runs them.
+      CONTACT: "${CONTACT:-}"

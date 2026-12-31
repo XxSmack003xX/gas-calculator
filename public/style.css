@@ -1,0 +1,139 @@
+@font-face { font-family: "Fira Sans"; font-weight: 400; font-display: swap; src: url("/fonts/fira-sans-regular.woff") format("woff"); }
+@font-face { font-family: "Fira Sans"; font-weight: 500; font-display: swap; src: url("/fonts/fira-sans-medium.woff") format("woff"); }
+@font-face { font-family: "Fira Sans"; font-weight: 700; font-display: swap; src: url("/fonts/fira-sans-bold.woff") format("woff"); }
+
+:root {
+  color-scheme: light;
+  --sign: #00623f;      /* highway guide sign */
+  --pump: #a8161c;      /* the pump in the original icon */
+  --asphalt: #2a3036;
+  --quiet: #59636c;
+  --line: #a9b3ba;
+  --field: #edf1f3;
+  --paper: #fff;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font: 400 1rem/1.4 "Fira Sans", "Trebuchet MS", sans-serif;
+  color: var(--asphalt);
+  background: var(--paper);
+}
+
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--sign); }
+:focus-visible { outline: 3px solid var(--pump); outline-offset: 2px; }
+
+/* Header */
+.bar { display: flex; align-items: center; gap: .6rem; padding: .7rem 1.5rem; border-bottom: 4px solid var(--pump); }
+.bar h1 { margin: 0 auto 0 0; font-size: 1.35rem; font-weight: 700; }
+.bar button, dialog button {
+  padding: .45rem .9rem; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); cursor: pointer;
+}
+.bar button:hover, dialog button:hover { border-color: var(--asphalt); }
+
+/* Layout */
+main { flex: 1; display: grid; grid-template-columns: minmax(20rem, 25rem) minmax(0, 1fr); }
+#form { padding: 1.25rem 1.5rem 2rem; }
+.result { display: flex; flex-direction: column; background: var(--asphalt); }
+
+/* Form */
+fieldset { margin: 0; padding: 0 0 1.4rem; border: 0; min-width: 0; }
+fieldset:last-child { padding-bottom: 0; }
+legend { padding: 0 0 .4rem; font-size: 1.2rem; font-weight: 700; }
+.field { position: relative; min-width: 0; margin-bottom: .7rem; }
+.field > label { display: block; margin-bottom: .2rem; font-weight: 500; font-size: .95rem; }
+.field input, .field select {
+  width: 100%; height: 2.6rem; padding: 0 .7rem;
+  background-color: var(--field); border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 4px;
+}
+.field input:hover, .field select:hover:enabled { border-color: var(--line); }
+.field select:disabled { color: var(--quiet); }
+.field input::placeholder { color: var(--quiet); opacity: 1; }
+.field input[aria-invalid="true"] { border-color: var(--pump); }
+.row { display: flex; gap: .8rem; }
+.row > .field { flex: 1; }
+.row > .grow { flex: 1.8; }
+.check { display: flex; align-items: center; gap: .5rem; flex: 1; height: 2.6rem; align-self: flex-end; margin-bottom: .7rem; }
+.check input { width: 1.2rem; height: 1.2rem; accent-color: var(--sign); }
+.note { margin: 0 0 .8rem; font-size: .9rem; color: var(--quiet); }
+.note:empty { display: none; }
+.note.error { color: var(--pump); font-weight: 500; }
+fieldset > .note:last-child { margin-bottom: 0; }
+
+/* Place suggestions */
+[role="listbox"] {
+  position: absolute; z-index: 1200; inset: 100% 0 auto; margin: 2px 0 0; padding: 0; list-style: none;
+  max-height: 19rem; overflow: auto; background: var(--paper); border: 1px solid var(--asphalt); border-radius: 4px;
+}
+[role="option"] { padding: .55rem .7rem; cursor: pointer; }
+[role="option"]:hover { background: var(--field); }
+[role="option"][aria-selected="true"] { background: var(--sign); color: #fff; }
+
+/* MPG rating choice */
+.rating { display: flex; margin-bottom: .7rem; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.rating label { flex: 1; cursor: pointer; }
+.rating input { position: absolute; opacity: 0; }
+.rating span { display: block; padding: .45rem .3rem; text-align: center; font-size: .95rem; }
+.rating input:checked + span { background: var(--sign); color: #fff; }
+.rating input:focus-visible + span { outline: 3px solid var(--pump); outline-offset: -3px; }
+
+/* The totals, set like a highway guide sign */
+.sign {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: 1rem 3rem;
+  margin: 1.25rem; padding: 1.3rem 1.8rem;
+  color: #fff; background: var(--sign);
+  border: 4px solid #fff; border-radius: 18px; box-shadow: 0 0 0 5px var(--sign);
+}
+.sign dl, .sign dd { margin: 0; }
+.sign dd { font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
+.total dt { font-size: 1.35rem; font-weight: 500; }
+.total dd { font-size: clamp(3rem, 6vw, 5.2rem); line-height: 1; overflow-wrap: anywhere; }
+.lines div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1.2rem; line-height: 1.5; }
+.lines dt { font-weight: 500; }
+
+/* Map */
+.map-wrap { position: relative; flex: 1; min-height: 22rem; }
+#map { position: absolute; inset: 0; background: #d5dcdf; font: .8rem/1.4 "Fira Sans", sans-serif; }
+#map.map-missing { font-size: 1rem;  display: grid; place-items: center; padding: 2rem; text-align: center; }
+.google {
+  position: absolute; z-index: 1000; top: .75rem; right: .75rem; padding: .5rem .9rem;
+  background: var(--paper); color: var(--asphalt); border: 1px solid var(--asphalt); border-radius: 4px; text-decoration: none;
+}
+.google:hover { text-decoration: underline; }
+.pin { width: 18px; height: 18px; border: 4px solid #fff; border-radius: 50%; background: var(--sign); box-shadow: 0 0 0 2px var(--asphalt); }
+.pin.end { background: var(--pump); }
+
+/* About */
+dialog { max-width: 32rem; padding: 1.5rem; border: 0; border-top: 6px solid var(--pump); border-radius: 4px; color: inherit; }
+dialog::backdrop { background: rgb(42 48 54 / .6); }
+dialog h2 { margin: 0 0 .6rem; }
+dialog p { margin: 0 0 .9rem; }
+
+/* On a wide screen only the form scrolls, so the total and the map stay in view. */
+@media (min-width: 46.01rem) and (min-height: 40rem) {
+  body { height: 100dvh; }
+  main { min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  #form { overflow-y: auto; }
+  .map-wrap { min-height: 0; }
+}
+@media (max-width: 60rem) {
+  main { grid-template-columns: minmax(18rem, 21rem) minmax(0, 1fr); }
+  .sign { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 46rem) {
+  main { display: block; }
+  .bar { padding: .6rem 1rem; }
+  .bar h1 { font-size: 1.15rem; }
+  .bar button { padding: .45rem .6rem; }
+  #form { padding: 1rem 1rem 1.5rem; }
+  .sign { margin: 0; border-radius: 14px; }
+  .result { padding: 1rem; gap: 1.25rem; }
+  .map-wrap { flex: none; height: 24rem; }
+}

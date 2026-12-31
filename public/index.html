@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gas Calculator</title>
+  <meta name="description" content="Work out what the gas will cost for a road trip.">
+  <link rel="icon" type="image/png" href="/icon.png">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="bar">
+    <img src="/icon.png" alt="" width="36" height="36">
+    <h1>Gas Calculator</h1>
+    <button type="button" id="save">Save as text</button>
+    <button type="button" id="about-open">About</button>
+  </header>
+
+  <main>
+    <form id="form" autocomplete="off" novalidate>
+      <fieldset>
+        <legend>Trip</legend>
+        <div class="field place">
+          <label for="from">From</label>
+          <input id="from" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list"
+                 aria-controls="from-list" placeholder="City or address" spellcheck="false">
+          <ul id="from-list" role="listbox" aria-label="Matching places" hidden></ul>
+        </div>
+        <div class="field place">
+          <label for="to">To</label>
+          <input id="to" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list"
+                 aria-controls="to-list" placeholder="City or address" spellcheck="false">
+          <ul id="to-list" role="listbox" aria-label="Matching places" hidden></ul>
+        </div>
+        <p id="trip-note" class="note" role="status"></p>
+        <div class="row">
+          <div class="field">
+            <label for="miles">Miles one way</label>
+            <input id="miles" type="text" inputmode="decimal">
+          </div>
+          <label class="check"><input id="round-trip" type="checkbox"> Round trip</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Car</legend>
+        <div class="row">
+          <div class="field">
+            <label for="year">Year</label>
+            <select id="year" disabled><option value="">Loading</option></select>
+          </div>
+          <div class="field grow">
+            <label for="make">Make</label>
+            <select id="make" disabled><option value="">Choose a year first</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="model">Model</label>
+          <select id="model" disabled><option value="">Choose a make first</option></select>
+        </div>
+        <div class="field">
+          <label for="option">Engine</label>
+          <select id="option" disabled><option value="">Choose a model first</option></select>
+        </div>
+        <div id="rating" class="rating" role="radiogroup" aria-label="Type of driving" hidden>
+          <label><input type="radio" name="rating" value="combined" checked><span>Mixed <b></b></span></label>
+          <label><input type="radio" name="rating" value="highway"><span>Highway <b></b></span></label>
+          <label><input type="radio" name="rating" value="city"><span>City <b></b></span></label>
+        </div>
+        <p id="car-note" class="note" role="status"></p>
+        <div class="row">
+          <div class="field">
+            <label for="mpg">Miles per gallon</label>
+            <input id="mpg" type="text" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="tank">Tank size, gallons</label>
+            <input id="tank" type="text" inputmode="decimal" aria-describedby="tank-note">
+          </div>
+        </div>
+        <p id="tank-note" class="note">Tank size is in your owner's manual. You only need it to count stops.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Gas</legend>
+        <div class="field">
+          <label for="price">Price per gallon, $</label>
+          <input id="price" type="text" inputmode="decimal" aria-describedby="price-note">
+        </div>
+        <p id="price-note" class="note"></p>
+      </fieldset>
+    </form>
+
+    <section class="result" aria-label="Trip cost and map">
+      <div class="sign">
+        <dl class="total" aria-live="polite" aria-atomic="true">
+          <dt>Total for gas</dt>
+          <dd id="out-total">$–</dd>
+        </dl>
+        <dl class="lines">
+          <div><dt>Miles</dt><dd id="out-miles">–</dd></div>
+          <div><dt>Gallons</dt><dd id="out-gallons">–</dd></div>
+          <div><dt>Tanks of gas</dt><dd id="out-tanks">–</dd></div>
+          <div><dt>Stops, starting full</dt><dd id="out-stops">–</dd></div>
+          <div><dt>Cost per tank</dt><dd id="out-per-tank">–</dd></div>
+        </dl>
+      </div>
+      <div class="map-wrap">
+        <div id="map"></div>
+        <a id="google" class="google" target="_blank" rel="noopener" hidden>Open in Google Maps</a>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <h2 id="about-title">Gas Calculator 2.0</h2>
+    <p>The web version of Gas Calculator 1.0, a Windows program from 2012.</p>
+    <p>MPG ratings and average gas prices come from the EPA at
+      <a href="https://www.fueleconomy.gov" target="_blank" rel="noopener">fueleconomy.gov</a>.
+      Place search is by <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> and driving
+      distance by <a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a>, run by FOSSGIS.
+      Both use <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> data.</p>
+    <p>Places you type are sent to those map services to look them up.
+      Wrong road? <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Fix the map</a>.</p>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
