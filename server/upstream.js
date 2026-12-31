@@ -55,6 +55,7 @@ export async function request(url, { config, service, accept = 'application/json
       headers: { Accept: accept, 'User-Agent': config.userAgent },
       signal: AbortSignal.timeout(config.timeout),
     });
+    if (res.status >= 500 || res.status === 429) console.error(`${service} service answered ${res.status}`);
     return { status: res.status, ok: res.ok, body: await res.text() };
   } catch (err) {
     console.error(`${service} request failed:`, err.cause?.code || err.message);

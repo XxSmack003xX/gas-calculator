@@ -56,6 +56,7 @@ export async function startMocks() {
       }
       return send(menu(['Auto', q.get('make') === 'BMW' ? '300' : '200']));
     }
+    if (p === '/vehicle/503') return send('<html>Site Down for Maintenance</html>', 503);
     if (p.startsWith('/vehicle/')) {
       const v = VEHICLES[p.split('/')[2]];
       return v ? send(v) : send('', 404);

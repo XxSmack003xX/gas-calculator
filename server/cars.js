@@ -89,6 +89,7 @@ export function createCars(config) {
   async function get(path) {
     const res = await request(`${config.epaUrl}${path}`, { config, service: 'car data' });
     if (res.status === 404) throw new HttpError(404, 'That car was not found.');
+    if (res.status === 503) throw new HttpError(502, 'The EPA car list (fueleconomy.gov) is down right now. Try again later.');
     if (!res.ok) throw new HttpError(502, 'The car data service had a problem. Try again in a minute.');
     return res.body;
   }

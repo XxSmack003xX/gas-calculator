@@ -73,6 +73,9 @@ test('problems come back as readable messages', async () => {
   assert.match(noRoad.body.error, /no driving route/);
   assert.equal((await get('/api/places?q=broken')).status, 502);
   assert.equal((await get('/api/cars/999')).status, 404);
+  const down = await get('/api/cars/503');
+  assert.equal(down.status, 502);
+  assert.match(down.body.error, /fueleconomy.gov\) is down/);
   for (const bad of ['/api/places?q=ab', '/api/route?from=1&to=2', '/api/route?from=95,0&to=1,1', '/api/cars/abc',
     '/api/cars/makes?year=20', '/api/cars/makes?year=2020&year=2021']) {
     assert.equal((await get(bad)).status, 400, bad);
