@@ -42,8 +42,8 @@ npm start
 
 `npm test` runs the tests. They need no internet.
 
-To release a new version, push a tag such as `v2.0.1`. GitHub Actions tests it, publishes the image and
-creates the release.
+To release a new version, publish a release on GitHub with a new tag such as `v2.0.1`. GitHub Actions
+tests it and publishes the image, which takes a few minutes.
 
 ## Services it uses
 
