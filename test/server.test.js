@@ -53,6 +53,33 @@ test('gas prices are numbers', async () => {
   assert.deepEqual((await get('/api/gas-prices')).body, { regular: 3.05, midgrade: 3.55, premium: 3.92, diesel: 3.7 });
 });
 
+test('state prices come in route order with the median of each fuel', async () => {
+  const { body } = await get('/api/state-prices?states=MA,CT,NY');
+  assert.equal(body.date, '12/31/26');
+  assert.deepEqual(body.states.map((s) => [s.name, s.regular]), [['Massachusetts', 3], ['Connecticut', 3.2], ['New York', 3.1]]);
+  assert.deepEqual(body.median, { regular: 3.1, midgrade: 3.6, premium: 4, diesel: 4.2 });
+  await get('/api/state-prices?states=TX');
+  assert.equal(mocks.calls.filter((c) => c.path === '/aaa').length, 1, 'AAA is asked once');
+});
+
+test('AAA is not asked again right after it refuses, and can be turned off', async () => {
+  const run = async (AAA_URL, times) => {
+    const app = createApp(loadConfig({ AAA_URL })).listen(0);
+    await new Promise((resolve) => app.once('listening', resolve));
+    let res;
+    for (let i = 0; i < times; i += 1) res = await fetch(`http://127.0.0.1:${app.address().port}/api/state-prices?states=MA`);
+    const body = await res.json();
+    app.close();
+    app.closeAllConnections();
+    return { status: res.status, error: body.error };
+  };
+  const refused = await run(`${mocks.env.EPA_URL}/refused`, 3);
+  assert.equal(refused.status, 502);
+  assert.match(refused.error, /AAA did not give out its prices/);
+  assert.equal(mocks.calls.filter((c) => c.path === '/refused').length, 1);
+  assert.match((await run('off', 1)).error, /turned off/);
+});
+
 test('place search returns each place once, and is cached', async () => {
   const { body } = await get('/api/places?q=Boston');
   assert.deepEqual(body, [{ name: 'Boston', label: 'Boston, Massachusetts, United States', lat: 42.3554, lon: -71.0588 }]);
@@ -65,6 +92,7 @@ test('route gives miles and a [lat, lon] path', async () => {
   const { body } = await get('/api/route?from=42.3554,-71.0588&to=40.7127,-74.006');
   assert.ok(Math.abs(body.miles - 214.994) < 0.01);
   assert.deepEqual(body.path[0], [42.3554, -71.0588]);
+  assert.deepEqual(body.states.map((s) => s.code), ['MA', 'CT', 'NY']);
 });
 
 test('problems come back as readable messages', async () => {
@@ -77,7 +105,7 @@ test('problems come back as readable messages', async () => {
   assert.equal(down.status, 502);
   assert.match(down.body.error, /fueleconomy.gov\) is down/);
   for (const bad of ['/api/places?q=ab', '/api/route?from=1&to=2', '/api/route?from=95,0&to=1,1', '/api/cars/abc',
-    '/api/cars/makes?year=20', '/api/cars/makes?year=2020&year=2021']) {
+    '/api/cars/makes?year=20', '/api/state-prices', '/api/state-prices?states=Ohio', '/api/cars/makes?year=2020&year=2021']) {
     assert.equal((await get(bad)).status, 400, bad);
   }
   assert.equal((await get('/api/nothing')).status, 404);
@@ -89,7 +117,7 @@ test('calls to the route service are spaced out and identify the app', async () 
   const calls = mocks.calls.slice(start);
   assert.equal(calls.length, 3);
   assert.ok(calls[2].time - calls[0].time >= 280, `${calls[2].time - calls[0].time} ms`);
-  assert.equal(calls[0].agent, 'GasCalculator/2.0 (me@example.com)');
+  assert.equal(calls[0].agent, 'GasCalculator/2.1 (me@example.com)');
 });
 
 test('a long queue turns callers away', async () => {

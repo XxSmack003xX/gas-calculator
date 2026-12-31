@@ -5,7 +5,8 @@ a Windows program from 2012.
 
 - Pick two places and it finds the driving distance and draws the route.
 - Pick a car by year, make, model and engine and it fills in the EPA miles per gallon.
-- It fills in the US average gas price for that car's fuel. Type over it with your local price.
+- It works out which states the route passes through and fills in the median of today's AAA average
+  prices in those states, for the fuel your car takes. You can type over it.
 - Every number can be typed by hand, as in the original program.
 
 ## Run it
@@ -52,7 +53,8 @@ and routes, 6 hours for prices) and calls are spaced out, to stay within the ser
 
 | What | Service | Limits |
 | --- | --- | --- |
-| MPG and gas prices | [fueleconomy.gov](https://www.fueleconomy.gov/feg/ws/) (US EPA) | US cars, 1984 and newer |
+| Gas prices by state | [AAA](https://gasprices.aaa.com/state-gas-price-averages/) | Personal, non-commercial use only, with credit to AAA |
+| MPG and US average gas price | [fueleconomy.gov](https://www.fueleconomy.gov/feg/ws/) (US EPA) | US cars, 1984 and newer |
 | Place search | [Photon](https://photon.komoot.io) | Free for fair use. Heavy use is slowed or blocked |
 | Driving distance | [OSRM demo server](https://map.project-osrm.org/about.html) | At most 1 request per second, no heavy use |
 | Map pictures | [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) | No bulk downloading. The credit on the map must stay visible |
@@ -61,6 +63,11 @@ These suit personal use or a small site. None of them promises to stay available
 site to the public, set `CONTACT`** and, if you expect real traffic, move to your own or a paid service.
 
 Places typed into the site are sent to Photon and OSRM to look them up.
+
+AAA has no data service, so the server reads the table on its web page, at most a few times a day, and
+keeps it in memory only. [AAA's terms](https://gasprices.aaa.com/about/) allow personal, non-commercial use
+with credit to AAA. **If you run this site for a business or for the public, set `AAA_URL` to `off`** or
+get AAA's permission. Without AAA prices the site uses the US average from the EPA.
 
 ## Settings
 
@@ -75,6 +82,7 @@ Set these as environment variables. `docker-compose.yml` passes `CONTACT`; add o
 | `OSRM_URL` | `https://router.project-osrm.org` | Another OSRM server |
 | `TILE_URL` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Another map tile server |
 | `TILE_ATTRIBUTION` | OpenStreetMap credit | Credit shown on the map, as HTML |
+| `AAA_URL` | AAA's state averages page | Set to `off` to leave AAA prices out |
 | `EPA_URL` | `https://www.fueleconomy.gov/ws/rest` | Car data |
 | `PHOTON_INTERVAL_MS`, `OSRM_INTERVAL_MS` | `500`, `1000` | Shortest gap between calls. Lower these only for your own server |
 | `UPSTREAM_TIMEOUT_MS` | `10000` | How long to wait for a service |
@@ -87,6 +95,11 @@ The sums are the original ones, shown rounded:
 - Cost per tank = price x tank size
 - Total = tanks of gas x cost per tank
 
+The gas price is the median of the state averages for the states on the route: the middle one, or halfway
+between the middle two. Every state counts once, however many miles you drive in it. States where the road
+only touches the border, for less than a mile, are left out. States are found with the Census Bureau's
+state outlines.
+
 "Stops, starting full" is new. It is the whole number of times you must fill up on the way if you leave
 with a full tank.
 
@@ -96,6 +109,7 @@ Electric, hydrogen and natural gas cars are listed, but get no gas cost.
 
 ## Files
 
-- `server/` - Express server. `cars.js` talks to the EPA, `maps.js` to Photon and OSRM
+- `server/` - Express server. `cars.js` talks to the EPA, `maps.js` to Photon and OSRM,
+  `aaa.js` to AAA. `states.js` finds the states on a route
 - `public/` - the web page. `calc.js` holds the sums
 - `test/` - tests

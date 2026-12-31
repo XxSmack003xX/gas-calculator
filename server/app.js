@@ -2,6 +2,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { createAaa } from './aaa.js';
 import { createCars } from './cars.js';
 import { createMaps } from './maps.js';
 import { HttpError } from './upstream.js';
@@ -37,6 +38,7 @@ function point(query, name) {
 
 export function createApp(config) {
   const app = express();
+  const aaa = createAaa(config);
   const cars = createCars(config);
   const maps = createMaps(config);
 
@@ -94,6 +96,12 @@ export function createApp(config) {
     res.json(await cars.vehicle(req.params.id));
   });
   app.get('/api/gas-prices', async (req, res) => res.json(await cars.prices()));
+
+  app.get('/api/state-prices', async (req, res) => {
+    const codes = text(req.query, 'states', { max: 160 }).split(',');
+    if (!codes.every((code) => /^[A-Z]{2}$/.test(code))) throw new HttpError(400, '"states" must look like MA,CT,NY');
+    res.json(await aaa.forStates(codes));
+  });
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
   app.use('/vendor/leaflet', express.static(leafletDir(), { maxAge: '7d' }));

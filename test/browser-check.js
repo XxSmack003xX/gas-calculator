@@ -37,8 +37,18 @@ try {
   await page.selectOption('#make', 'BMW');
   await page.waitForFunction(() => document.getElementById('out-total').textContent !== '$–');
 
-  // 214.99 miles / 30 mpg * $3.92 premium
-  assert.equal(await page.textContent('#out-total'), '$28.09');
+  // Premium: the median of MA $3.90, NY $4.00 and CT $4.10. 215.0 miles / 30 mpg * $4.00
+  await page.waitForFunction(() => document.getElementById('price').value === '4.00');
+  assert.equal(await page.textContent('#out-total'), '$28.67');
+  assert.deepEqual(await page.locator('#state-prices li').allTextContents(), ['Massachusetts$3.90', 'Connecticut$4.10', 'New York$4.00']);
+  assert.match(await page.textContent('#state-prices .note'), /AAA, 12\/31\/26/);
+
+  // A typed price wins until the box is cleared.
+  await page.fill('#price', '5');
+  assert.equal(await page.textContent('#out-total'), '$35.83');
+  await page.fill('#price', '');
+  await page.press('#price', 'Tab');
+  assert.equal(await page.inputValue('#price'), '4.00');
   await page.waitForSelector('#map path.leaflet-interactive, #map .leaflet-overlay-pane path', { state: 'attached' });
   assert.equal(await page.locator('#map .leaflet-overlay-pane path').count(), 2, 'route line and its outline');
   assert.equal(await page.locator('#map .pin').count(), 2, 'start and end pins');

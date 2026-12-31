@@ -1,4 +1,5 @@
 // Place search (Photon) and driving distance (OSRM). Both use OpenStreetMap data.
+import { statesOnRoute } from './states.js';
 import { HttpError, createCache, createThrottle, request } from './upstream.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -18,6 +19,35 @@ export function toPlace({ geometry, properties: p }) {
   const label = parts.filter((part, i) => part && parts.indexOf(part) === i);
   const [lon, lat] = geometry.coordinates;
   return { name: p.name || street || label[0] || '', label: label.join(', '), lat, lon };
+}
+
+/** Unpacks an encoded polyline into [lat, lon] points. */
+export function decodePolyline(encoded) {
+  const points = [];
+  const last = [0, 0];
+  let i = 0;
+  while (i < encoded.length) {
+    for (const axis of [0, 1]) {
+      let value = 0;
+      let shift = 0;
+      let byte;
+      do {
+        byte = encoded.charCodeAt(i) - 63;
+        i += 1;
+        value |= (byte & 31) << shift;
+        shift += 5;
+      } while (byte >= 32);
+      last[axis] += value & 1 ? ~(value >> 1) : value >> 1;
+    }
+    points.push([last[0] / 1e5, last[1] / 1e5]);
+  }
+  return points;
+}
+
+/** Keeps the line drawn on the map to a reasonable size on long trips. */
+export function thin(path, max = 2500) {
+  const every = Math.ceil(path.length / max);
+  return path.filter((_, i) => i % every === 0 || i === path.length - 1);
 }
 
 export function createMaps(config) {
@@ -41,7 +71,7 @@ export function createMaps(config) {
   }
 
   async function loadRoute(from, to) {
-    const params = new URLSearchParams({ overview: 'simplified', geometries: 'geojson' });
+    const params = new URLSearchParams({ overview: 'full', geometries: 'polyline' });
     const points = `${from.lon},${from.lat};${to.lon},${to.lat}`;
     const res = await osrmSlot(() =>
       request(`${config.osrmUrl}/route/v1/driving/${points}?${params}`, { config, service: 'driving distance' }),
@@ -57,11 +87,13 @@ export function createMaps(config) {
     if (data.code !== 'Ok' || !route) {
       throw new HttpError(502, 'The driving distance service had a problem. Try again in a minute.');
     }
+    const path = decodePolyline(route.geometry);
     return {
       miles: route.distance / METERS_PER_MILE,
       seconds: route.duration,
-      // Leaflet wants [lat, lon]; GeoJSON stores [lon, lat].
-      path: route.geometry.coordinates.map(([lon, lat]) => [lat, lon]),
+      path: thin(path),
+      // Worked out from every point, since a rough line could stray over a border.
+      states: statesOnRoute(path),
     };
   }
 

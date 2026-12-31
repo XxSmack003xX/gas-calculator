@@ -81,7 +81,7 @@ function clearRoute() {
     delete $('miles').dataset.fromMap;
   }
   note('trip-note');
-  update();
+  clearTripPrices();
 }
 
 async function findRoute() {
@@ -103,6 +103,7 @@ async function findRoute() {
     note('trip-note', `${tenths(route.miles)} miles by road, about ${duration(route.seconds)} each way.`);
     update();
     map.show(from, to, route.path);
+    loadTripPrices(route.states, signal);
   } catch (err) {
     if (!signal.aborted) note('trip-note', `${err.message} You can also type the miles.`, true);
   }
@@ -129,30 +130,90 @@ $('miles').addEventListener('input', () => delete $('miles').dataset.fromMap);
 // ---- Gas price ----
 
 const GRADES = { regular: 'regular gas', midgrade: 'midgrade gas', premium: 'premium gas', diesel: 'diesel' };
-let prices = null;
+let usPrices = null; // US averages, used until there is a trip
+let tripPrices = null; // AAA prices for the states on the route
+let tripProblem = ''; // why there are no AAA prices for this trip
 let grade = 'regular';
 let priceTyped = false;
 
+const tripMedian = () => tripPrices?.median[grade] ?? null;
+
+function priceNote() {
+  const median = tripMedian();
+  if (priceTyped) {
+    return median ? `You typed this price. Clear the box to use the median on your route, ${dollars(median)}.` : '';
+  }
+  if (median) {
+    const { states } = tripPrices;
+    return states.length === 1
+      ? `Average for ${GRADES[grade]} in ${states[0].name}.`
+      : `Median for ${GRADES[grade]} across the ${states.length} states on your route.`;
+  }
+  const average = usPrices?.[grade]
+    ? `This is the US average for ${GRADES[grade]}. Change it to your local price.`
+    : 'Enter your local price.';
+  return tripProblem ? `${tripProblem} ${average}` : average;
+}
+
 function fillPrice() {
-  if (priceTyped || !prices) return;
-  const price = prices[grade];
-  $('price').value = price ? price.toFixed(2) : '';
-  note('price-note', price ? `US average for ${GRADES[grade]}. Change it to your local price.` : 'Enter your local price.');
+  if (!priceTyped) {
+    const price = tripMedian() ?? usPrices?.[grade];
+    $('price').value = price ? price.toFixed(2) : '';
+  }
+  note('price-note', priceNote());
+
+  $('state-prices').hidden = !tripMedian();
+  if (tripMedian()) {
+    $('state-prices').querySelector('ul').replaceChildren(
+      ...tripPrices.states.map((state) => {
+        const row = document.createElement('li');
+        const [name, price] = [document.createElement('span'), document.createElement('span')];
+        name.textContent = state.name;
+        price.textContent = state[grade] ? dollars(state[grade]) : '–';
+        row.append(name, price);
+        return row;
+      }),
+    );
+    $('state-prices').querySelector('.note span').textContent = tripPrices.date ? `, ${tripPrices.date}` : '';
+  }
   update();
 }
 
 $('price').addEventListener('input', () => {
   priceTyped = $('price').value.trim() !== '';
-  note('price-note');
+  note('price-note', priceNote());
 });
+// Leaving the box empty brings the looked-up price back.
+$('price').addEventListener('change', () => { if (!priceTyped) fillPrice(); });
 
-async function loadPrices() {
-  try {
-    prices = await api('gas-prices');
+function clearTripPrices() {
+  tripPrices = null;
+  tripProblem = '';
+  fillPrice();
+}
+
+async function loadTripPrices(states, signal) {
+  if (!states.length) {
+    tripProblem = 'AAA only has prices for the United States.';
     fillPrice();
-  } catch {
-    if (!priceTyped) note('price-note', 'The average price is not available. Enter your local price.');
+    return;
   }
+  try {
+    const found = await api('state-prices', { states: states.map((s) => s.code).join() }, signal);
+    if (signal.aborted) return;
+    tripPrices = found;
+  } catch (err) {
+    if (signal.aborted) return;
+    tripProblem = err.message;
+  }
+  fillPrice();
+}
+
+async function loadUsPrices() {
+  try {
+    usPrices = await api('gas-prices');
+  } catch { /* the note then asks for a local price */ }
+  fillPrice();
 }
 
 // ---- Car ----
@@ -292,11 +353,12 @@ function saveText() {
   const input = readForm();
   const result = calculate(input);
   const lines = ['Gas Calculator', ''];
+  const median = !priceTyped && tripMedian();
   if (trip.from && trip.to) lines.push(`From: ${trip.from.label}`, `To: ${trip.to.label}`);
   if (car) lines.push(`Car: ${car.name}`);
   lines.push(
     '', 'Amounts:', '',
-    `Gas Price: ${dollars(input.price)}`,
+    `Gas Price: ${dollars(input.price)}${median ? ` (median of AAA averages for ${tripPrices.states.map((s) => s.code).join(', ')}, ${tripPrices.date ?? 'today'})` : ''}`,
     `Miles To Travel: ${tenths(input.miles)}${$('round-trip').checked ? ' (round trip)' : ''}`,
     `Size of Gas Tank: ${input.tank ?? '–'}`,
     `Miles Per Gallon: ${input.mpg ?? '–'}`,
@@ -321,7 +383,7 @@ $('form').addEventListener('input', update);
 $('form').addEventListener('change', update);
 
 update();
-loadPrices();
+loadUsPrices();
 restoreCar();
 api('config')
   .then((config) => { map = createMap($('map'), config); })

@@ -67,6 +67,14 @@ legend { padding: 0 0 .4rem; font-size: 1.2rem; font-weight: 700; }
 .note.error { color: var(--pump); font-weight: 500; }
 fieldset > .note:last-child { margin-bottom: 0; }
 
+/* The state prices behind the median */
+#state-prices ul { margin: 0 0 .6rem; padding: 0; list-style: none; columns: 2; column-gap: 1.6rem; }
+#state-prices li {
+  display: flex; justify-content: space-between; gap: .5rem; padding: .25rem 0; break-inside: avoid;
+  border-bottom: 1px solid var(--field); font-size: .95rem; font-variant-numeric: tabular-nums;
+}
+#state-prices .note { margin: 0; }
+
 /* Place suggestions */
 [role="listbox"] {
   position: absolute; z-index: 1200; inset: 100% 0 auto; margin: 2px 0 0; padding: 0; list-style: none;

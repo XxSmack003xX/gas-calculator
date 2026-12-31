@@ -88,7 +88,11 @@
           <label for="price">Price per gallon, $</label>
           <input id="price" type="text" inputmode="decimal" aria-describedby="price-note">
         </div>
-        <p id="price-note" class="note"></p>
+        <p id="price-note" class="note" role="status"></p>
+        <div id="state-prices" hidden>
+          <ul></ul>
+          <p class="note">State averages from <a href="https://gasprices.aaa.com/state-gas-price-averages/" target="_blank" rel="noopener">AAA</a><span></span>.</p>
+        </div>
       </fieldset>
     </form>
 
@@ -114,9 +118,12 @@
   </main>
 
   <dialog id="about" aria-labelledby="about-title">
-    <h2 id="about-title">Gas Calculator 2.0</h2>
+    <h2 id="about-title">Gas Calculator 2.1</h2>
     <p>The web version of Gas Calculator 1.0, a Windows program from 2012.</p>
-    <p>MPG ratings and average gas prices come from the EPA at
+    <p>Gas prices by state are averages from the American Automobile Association at
+      <a href="https://gasprices.aaa.com" target="_blank" rel="noopener">gasprices.aaa.com</a>, for personal,
+      non-commercial use. This site is not made or endorsed by AAA.</p>
+    <p>MPG ratings and the US average gas price come from the EPA at
       <a href="https://www.fueleconomy.gov" target="_blank" rel="noopener">fueleconomy.gov</a>.
       Place search is by <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> and driving
       distance by <a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a>, run by FOSSGIS.

@@ -42,11 +42,14 @@ jobs:
             'cars/options?year=2020&make=Honda&model=Accord' \
             'cars/31873' \
             'places?q=boston' \
-            'route?from=42.3554,-71.0605&to=40.7127,-74.0060'
+            'route?from=42.3554,-71.0605&to=40.7127,-74.0060' \
+            'route?from=34.0537,-118.2428&to=40.7596,-111.8868' \
+            'route?from=45.5202,-122.6742&to=45.6014,-121.1828'
           do
             echo "== $path"
             answer=$(curl -sS --fail-with-body "localhost:3000/api/$path") || status=1
             echo "${answer:0:400}"
+            grep -o '"states":.*' <<< "$answer" || true
           done
           exit $status
       - if: always()

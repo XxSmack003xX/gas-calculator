@@ -1,5 +1,6 @@
 // Stand-ins for the outside services, so the tests need no internet.
 import http from 'node:http';
+import { STATES } from '../server/states.js';
 
 const menu = (...items) => ({ menuItem: items.map(([text, value = text]) => ({ text, value })) });
 
@@ -24,6 +25,33 @@ const PLACES = [
   place('Honolulu', 'Hawaii', -157.8557, 21.3045),
 ];
 
+/** Packs [lat, lon] points the way the route service does. */
+export function encodePolyline(points) {
+  let out = '';
+  const last = [0, 0];
+  for (const point of points) {
+    for (const axis of [0, 1]) {
+      const now = Math.round(point[axis] * 1e5);
+      let value = (now - last[axis]) << 1;
+      if (now < last[axis]) value = ~value;
+      last[axis] = now;
+      for (; value >= 32; value >>= 5) out += String.fromCharCode((32 | (value & 31)) + 63);
+      out += String.fromCharCode(value + 63);
+    }
+  }
+  return out;
+}
+
+// Laid out like AAA's table. The numbers are made up.
+const AAA = { MA: [3.0, 3.5, 3.9, 4.0], CT: [3.2, 3.7, 4.1, 4.2], NY: [3.1, 3.6, 4.0, 4.4] };
+export const aaaPage = (states = STATES) => `<!doctype html><html><body>
+  <h2>Today&rsquo;s AAA National Average $3.0500</h2><p>Price as of <span>12/31/26</span></p>
+  <table id="sortable"><thead><tr><th>State</th><th>Regular</th><th>Mid-Grade</th><th>Premium</th><th>Diesel</th></tr></thead>
+  <tbody>${states.map(({ code, name }) => `
+    <tr><td><a href="/?state=${code}"> ${name} </a></td>${(AAA[code] ?? [2.5, 3, 3.4, 3.6])
+      .map((n) => `<td class="price">$${n.toFixed(4)}</td>`).join('\n')}</tr>`).join('')}
+  </tbody></table></body></html>`;
+
 export async function startMocks() {
   const calls = [];
   const server = http.createServer((req, res) => {
@@ -36,6 +64,7 @@ export async function startMocks() {
       res.end(typeof body === 'string' ? body : JSON.stringify(body));
     };
 
+    if (p === '/aaa') return send(aaaPage());
     if (p === '/fuelprices') {
       return send({ regular: '3.05', midgrade: '3.55', premium: '3.92', diesel: '3.70', e85: '2.60', electric: '0.17' });
     }
@@ -76,7 +105,8 @@ export async function startMocks() {
         waypoints: [],
         routes: [{
           distance: 346000, duration: 13500,
-          geometry: { type: 'LineString', coordinates: [a, [-72.68, 41.76], [-72.92, 41.31], b] },
+          // By way of Worcester, Hartford and New Haven
+          geometry: encodePolyline([[a[1], a[0]], [42.26, -71.8], [41.76, -72.68], [41.31, -72.92], [b[1], b[0]]]),
         }],
       });
     }
@@ -86,7 +116,7 @@ export async function startMocks() {
   const url = `http://127.0.0.1:${server.address().port}`;
   return {
     calls,
-    env: { EPA_URL: url, PHOTON_URL: url, OSRM_URL: url },
+    env: { AAA_URL: `${url}/aaa`, EPA_URL: url, PHOTON_URL: url, OSRM_URL: url },
     close: () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }),
   };
 }

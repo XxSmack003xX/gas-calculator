@@ -7,8 +7,11 @@ export class HttpError extends Error {
   }
 }
 
-/** Remembers results for `ttl` ms. Callers asking at the same time share one request. */
-export function createCache({ ttl, max = 500 }) {
+/**
+ * Remembers results for `ttl` ms, and failures for `failTtl` ms (by default not at all).
+ * Callers asking at the same time share one request.
+ */
+export function createCache({ ttl, failTtl = 0, max = 500 }) {
   const entries = new Map();
   return async function cached(key, load) {
     const hit = entries.get(key);
@@ -21,8 +24,11 @@ export function createCache({ ttl, max = 500 }) {
     try {
       return await value;
     } catch (err) {
-      // Never remember a failure.
-      if (entries.get(key)?.value === value) entries.delete(key);
+      const entry = entries.get(key);
+      if (entry?.value === value) {
+        if (failTtl) entry.expires = Math.min(entry.expires, Date.now() + failTtl);
+        else entries.delete(key);
+      }
       throw err;
     }
   };
