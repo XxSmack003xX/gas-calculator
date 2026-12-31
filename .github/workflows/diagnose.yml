@@ -2,15 +2,18 @@ name: Diagnose
 on:
   push:
     branches: [diagnose]
+permissions: {}
 jobs:
-  epa:
+  pull:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          UA="GasCalculator/2.0 (https://github.com/$GITHUB_REPOSITORY)"
-          try() { echo "### $*"; curl -sS -m 20 -D - "$@" | head -c 900; echo; sleep 2; }
-          try -A "$UA" -H 'Accept: application/json' https://www.fueleconomy.gov/ws/rest/fuelprices
-          try -A "$UA" https://www.fueleconomy.gov/ws/rest/fuelprices
-          try -A "$UA" -H 'Accept: application/json' https://fueleconomy.gov/ws/rest/fuelprices
-          try -A "$UA" https://www.fueleconomy.gov/ws/rest/vehicle/31873
-          try -A "$UA" https://www.fueleconomy.gov/feg/ws/
+          curl -fsSL -o docker-compose.yml "https://github.com/$GITHUB_REPOSITORY/releases/download/v2.0.0/docker-compose.yml"
+          cat docker-compose.yml
+          docker compose pull
+          docker compose up -d
+          sleep 8
+          docker compose ps --format '{{.Image}} {{.Status}}'
+          curl -fsS localhost:3000/healthz
+          echo
+          docker buildx imagetools inspect ghcr.io/xxsmack003xx/gas-calculator:latest | grep Platform
